@@ -8,6 +8,12 @@ import { getDocumentCount } from "../app/lib/tools/getDocumentCount.js";
 import { getDocumentById } from "../app/lib/tools/getDocumentById.js";
 import { ResourceTemplate } from "@modelcontextprotocol/server";
 
+const MCP_TEST_USER_ID = process.env.MCP_TEST_USER_ID;
+
+if (!MCP_TEST_USER_ID) {
+  throw new Error("MCP_TEST_USER_ID is required for local MCP development");
+}
+
 serveStdio(() => {
   const server = new McpServer({
     name: "devmind-ai",
@@ -22,7 +28,7 @@ serveStdio(() => {
     },
     async () => {
       try {
-        const count = await getDocumentCount();
+        const count = await getDocumentCount(MCP_TEST_USER_ID);
 
         return {
           content: [
@@ -48,7 +54,6 @@ serveStdio(() => {
     },
   );
 
-
   server.registerTool(
     "getDocumentById",
     {
@@ -59,7 +64,10 @@ serveStdio(() => {
     },
     async ({ documentId }) => {
       try {
-        const document = await getDocumentById(documentId);
+        const document = await getDocumentById(
+          documentId,
+          MCP_TEST_USER_ID,
+        );
 
         return {
           content: [
@@ -108,7 +116,10 @@ serveStdio(() => {
           throw new Error("Invalid document ID");
         }
 
-        const document = await getDocumentById(id);
+        const document = await getDocumentById(
+          id,
+          MCP_TEST_USER_ID,
+        );
 
         return {
           contents: [
