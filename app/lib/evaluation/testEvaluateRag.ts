@@ -10,7 +10,6 @@ const userId = "cmwmmv5q9000028vaf8pbkefv";
 
 async function main() {
   const { evaluateRag } = await import("./evaluateRag");
-
   const result = await evaluateRag({
     question: testCase.question,
     userId,

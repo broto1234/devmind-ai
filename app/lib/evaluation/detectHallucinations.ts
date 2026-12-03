@@ -1,6 +1,7 @@
 import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
 import { hallucinationSchema } from "./hallucinationSchema";
+import { retry } from "../ai/retry";
 
 const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
@@ -38,15 +39,17 @@ export async function detectHallucinations({
   ${answer}
   `;
 
-  const response = await ai.interactions.create({
-    model: "gemini-3.6-flash",
-    input: prompt,
-    response_format: {
-      type: "text",
-      mime_type: "application/json",
-      schema: z.toJSONSchema(hallucinationSchema),
-    },
-  });
+  const response = await retry(() =>
+    ai.interactions.create({
+      model: "gemini-3.6-flash",
+      input: prompt,
+      response_format: {
+        type: "text",
+        mime_type: "application/json",
+        schema: z.toJSONSchema(hallucinationSchema),
+      },
+    })
+  );
 
   if (!response.output_text) {
     throw new Error("Gemini returned no hallucination evaluation");

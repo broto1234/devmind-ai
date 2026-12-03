@@ -1,6 +1,7 @@
 import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
 import { evaluationSchema } from "@/app/lib/evaluation/evaluationSchema";
+import { retry } from "../ai/retry";
 
 const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
@@ -43,15 +44,17 @@ export async function judgeAnswer({
   Do not reward answers that contradict the reference context.
   `;
 
-  const response = await ai.interactions.create({
-    model: "gemini-3.6-flash",
-    input: prompt,
-    response_format: {
-      type: "text",
-      mime_type: "application/json",
-      schema: z.toJSONSchema(evaluationSchema),
-    },
-  });
+  const response = await retry(() =>
+    ai.interactions.create({
+      model: "gemini-3.6-flash",
+      input: prompt,
+      response_format: {
+        type: "text",
+        mime_type: "application/json",
+        schema: z.toJSONSchema(evaluationSchema),
+      },
+    })
+  );
 
   if (!response.output_text) {
     throw new Error("Gemini returned no evaluation");

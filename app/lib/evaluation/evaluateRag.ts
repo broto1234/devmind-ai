@@ -3,6 +3,7 @@ import { searchChunks } from "@/app/lib/embeddings/searchChunks";
 import { evaluateRetrieval } from "./ragDataset";
 import { judgeAnswer } from "./judgeAnswer";
 import { detectHallucinations } from "./detectHallucinations";
+import { retry } from "../ai/retry";
 
 const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
@@ -75,10 +76,12 @@ export async function evaluateRag({
 
   // Call Gemini API
   // Generate the actual RAG answer-Gemini generating an answer from the retrieved context.
-    const response = await ai.interactions.create({
+  const response = await retry(() =>
+    ai.interactions.create({
       model: "gemini-3.6-flash",
       input: prompt,
-  });
+    })
+  );
 
   // Extract the generated answer - the actual answer from Gemini
   if (!response.output_text) {
