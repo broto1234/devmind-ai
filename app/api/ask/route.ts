@@ -3,6 +3,10 @@ import { searchChunks } from "@/app/lib/embeddings/searchChunks";
 import { getCurrentUser } from "@/app/lib/auth/session";
 import { askSchema } from "@/app/lib/embeddings/askSchema";
 import { startTimer } from "@/app/lib/observability/timing";
+import { retry } from "@/app/lib/ai/retry";
+import { calculateCost } from "@/app/lib/ai/calculateCost";
+import { connectRedis } from "@/app/lib/redis";
+import { cacheAnswer, getCachedAnswer, createAnswerCacheKey,} from "@/app/lib/cache/answerCache";
 
 const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
@@ -67,6 +71,36 @@ export async function POST(request: Request) {
       .map((result) => result.content)
       .join("\n\n");
 
+    const cacheKey = createAnswerCacheKey(
+      user.id,
+      query,
+      context,
+    );
+
+    const cachedAnswer = await getCachedAnswer(cacheKey);
+
+    if (!cachedAnswer) {
+      console.info("[OBSERVABILITY] /api/ask", {
+        totalDuration: requestTimer.elapsed(),
+        retrievedChunks: results.length,
+        status: "cache_miss",
+      });
+    }
+
+    await connectRedis();
+
+    if (cachedAnswer) {
+      console.info("[OBSERVABILITY] /api/ask", {
+        totalDuration: requestTimer.elapsed(),
+        retrievedChunks: results.length,
+        status: "cache_hit",
+      });
+
+      return Response.json({
+        answer: cachedAnswer,
+      });
+    }
+    
     const prompt = `
     You are a helpful assistant answering questions using a provided context.
 
@@ -86,20 +120,42 @@ export async function POST(request: Request) {
 
     const geminiTimer = startTimer();
 
-    const response = await ai.interactions.create({
-      model: "gemini-3.6-flash",
-      input: prompt,
-    });
+    const response = await retry(() =>
+      ai.interactions.create({
+        model: "gemini-3.6-flash",
+        input: prompt,
+      }),
+    );
+
+    console.log("Token usage:", response.usage);
 
     const geminiDuration = geminiTimer.elapsed();
 
+    if (response.output_text) {
+      await cacheAnswer(cacheKey, response.output_text);
+    }
+
+    const cost = calculateCost({
+      inputTokens: response.usage?.total_input_tokens ?? 0,
+      outputTokens: response.usage?.total_output_tokens ?? 0,
+      inputPricePerMillion: 0.1,
+      outputPricePerMillion: 0.4,
+    });
+
     const totalDuration = requestTimer.elapsed();
 
+    // Success log
     console.info("[OBSERVABILITY] /api/ask", {
       totalDuration,
       retrievalDuration,
       geminiDuration,
       retrievedChunks: results.length,
+      inputTokens: response.usage?.total_input_tokens ?? 0,
+      outputTokens: response.usage?.total_output_tokens ?? 0,
+      totalTokens: response.usage?.total_tokens ?? 0,
+      inputCost: cost.inputCost,
+      outputCost: cost.outputCost,
+      totalCost: cost.totalCost,
       status: "success",
     });
 
