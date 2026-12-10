@@ -3,16 +3,19 @@ import { prisma } from "@/app/lib/prisma";
 export async function createConversation(
   userId: string,
   geminiInteractionId: string,
+  title: string,
 ) {
   const conversation = await prisma.conversation.create({
     data: {
       userId,
       geminiInteractionId,
+      title: title.slice(0, 60),
     },
   });
 
   return conversation;
 }
+
 
 export async function getConversation(
   geminiInteractionId: string,
@@ -44,4 +47,23 @@ export async function updateConversation(
   });
 
   return conversation;
+}
+
+
+export async function getUserConversations(userId: string) {
+  const conversations = await prisma.conversation.findMany({
+    where: {
+      userId,
+    },
+    select: {
+      geminiInteractionId: true,
+      title: true,
+      createdAt: true,
+    },
+    orderBy: {
+      createdAt: "desc",
+    },
+  });
+
+  return conversations;
 }

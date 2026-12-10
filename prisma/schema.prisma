@@ -60,9 +60,23 @@ model Conversation {
   id                   String   @id @default(cuid())
   geminiInteractionId  String   @unique
   userId               String
+  title                String   @default("New conversation")
   createdAt            DateTime @default(now())
+  messages Message[]
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+model Message {
+  id             String   @id @default(cuid())
+  role           String
+  content        String
+  createdAt      DateTime @default(now())
+
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId])
 }

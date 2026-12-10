@@ -1,7 +1,13 @@
+
 import { GoogleGenAI } from "@google/genai";
 import { getCurrentUser } from "@/app/lib/auth/session";
 import { chatSchema } from "@/app/lib/schemas/chatSchema";
-import { createConversation, getConversation, updateConversation,} from "@/app/lib/conversations";
+import {
+  createConversation,
+  getConversation,
+  updateConversation,
+} from "@/app/lib/conversations";
+import { createMessage } from "@/app/lib/messages";
 
 const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
@@ -9,7 +15,6 @@ const ai = new GoogleGenAI({
 
 export async function POST(request: Request) {
   try {
-
     const user = await getCurrentUser();
 
     if (!user) {
@@ -18,7 +23,7 @@ export async function POST(request: Request) {
         { status: 401 },
       );
     }
-    
+
     let body;
 
     try {
@@ -41,6 +46,8 @@ export async function POST(request: Request) {
 
     const conversationId = validationResult.data.conversationId;
 
+    let databaseConversationId: string | null = null;
+
     if (conversationId) {
       const conversation = await getConversation(
         conversationId,
@@ -53,10 +60,29 @@ export async function POST(request: Request) {
           { status: 404 },
         );
       }
+
+      databaseConversationId = conversation.id;
     }
+
+    const currentDate = new Intl.DateTimeFormat("en-GB", {
+      dateStyle: "full",
+      timeZone: "Europe/Copenhagen",
+    }).format(new Date());
+
+    const systemInstruction = `
+      You are DevMind AI, a helpful AI assistant.
+
+      Today's date is ${currentDate}.
+
+      When the user asks about today's date or the current date,
+      use the date provided above.
+
+      Do not guess or invent the current date.
+    `;
 
     const stream = await ai.interactions.create({
       model: "gemini-3.6-flash",
+      system_instruction: systemInstruction,
       input: validationResult.data.message,
       previous_interaction_id: conversationId ?? undefined,
       stream: true,
@@ -67,9 +93,10 @@ export async function POST(request: Request) {
     const readableStream = new ReadableStream({
       async start(controller) {
         try {
+          let assistantResponse = "";
+
           for await (const event of stream) {
             if (event.event_type === "interaction.created") {
-
               const interactionId = event.interaction.id;
 
               if (conversationId) {
@@ -79,11 +106,24 @@ export async function POST(request: Request) {
                   user.id,
                 );
               } else {
-                await createConversation(
+                const conversation = await createConversation(
                   user.id,
                   interactionId,
+                  validationResult.data.message,
                 );
+
+                databaseConversationId = conversation.id;
               }
+
+              if (!databaseConversationId) {
+                throw new Error("Conversation could not be identified");
+              }
+
+              await createMessage({
+                conversationId: databaseConversationId,
+                role: "user",
+                content: validationResult.data.message,
+              });
 
               controller.enqueue(
                 encoder.encode(
@@ -93,14 +133,27 @@ export async function POST(request: Request) {
                 ),
               );
             }
+
             if (
               event.event_type === "step.delta" &&
               event.delta.type === "text"
             ) {
+              assistantResponse += event.delta.text;
+
               controller.enqueue(
-                `event: text\ndata: ${JSON.stringify(event.delta.text)}\n\n`
+                encoder.encode(
+                  `event: text\ndata: ${JSON.stringify(event.delta.text)}\n\n`,
+                ),
               );
             }
+          }
+
+          if (assistantResponse.trim() && databaseConversationId) {
+            await createMessage({
+              conversationId: databaseConversationId,
+              role: "assistant",
+              content: assistantResponse,
+            });
           }
 
           controller.close();
@@ -118,14 +171,11 @@ export async function POST(request: Request) {
       },
     });
   } catch (error) {
-     console.error("Chat route error:", error);
+    console.error("Chat route error:", error);
+
     return Response.json(
-      {
-        error: "Gemini request failed",
-      },
-      {
-        status: 500,
-      }
+      { error: "Gemini request failed" },
+      { status: 500 },
     );
   }
 }
