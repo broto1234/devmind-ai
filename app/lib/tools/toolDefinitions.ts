@@ -1,11 +1,7 @@
-import { GoogleGenAI } from "@google/genai";
-
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY,
-});
+import type { GoogleGenAI } from "@google/genai";
 
 type GeminiTools = NonNullable<
-  Parameters<typeof ai.interactions.create>[0]["tools"]
+  Parameters<GoogleGenAI["interactions"]["create"]>[0]["tools"]
 >;
 
 export const toolDefinitions: GeminiTools = [
