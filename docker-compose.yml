@@ -1,0 +1,15 @@
+
+services:
+  app:
+    build: .
+    container_name: devmind-app-compose
+    env_file:
+      - .env.docker
+    ports:
+      - "3000:3000"
+    networks:
+      - devmind-network
+
+networks:
+  devmind-network:
+    external: true

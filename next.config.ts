@@ -2,6 +2,12 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  output: "standalone",
+
+  outputFileTracingIncludes: {
+    "/*": ["./app/generated/prisma/**/*"],
+  },
+
   async headers() {
     return [
       {
