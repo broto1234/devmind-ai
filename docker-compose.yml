@@ -2,6 +2,7 @@
 services:
   app:
     build: .
+    restart: unless-stopped
     container_name: devmind-app-compose
     env_file:
       - .env.docker
