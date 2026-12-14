@@ -29,4 +29,6 @@ jobs:
         with:
           context: .
           push: true
-          tags: ghcr.io/broto1234/devmind-ai:latest
+          tags: |
+            ghcr.io/broto1234/devmind-ai:latest
+            ghcr.io/broto1234/devmind-ai:${{ github.sha }}
