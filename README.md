@@ -1,198 +1,233 @@
+
 # DevMind AI
 
-DevMind AI is an AI-powered developer assistant designed to help developers understand, explore, and work with software projects.
+**An AI-powered developer assistant built with Next.js, TypeScript, Gemini, PostgreSQL, and Redis.**
 
-The application combines modern web development with LLM capabilities, including streaming responses, structured AI output, document retrieval, tool calling, AI agents, and MCP.
+DevMind AI is a full-stack AI application designed to help developers explore software knowledge, retrieve relevant information, and interact with an AI assistant.
+
+The project demonstrates practical AI application engineering, combining LLM integration, streaming responses, embeddings, semantic search, Retrieval-Augmented Generation (RAG), tool calling, AI agents, and the Model Context Protocol (MCP).
+
+**Live Demo:** https://devmind-ai-latest.onrender.com/
+
+---
 
 ## Features
 
-* AI-powered developer chat
-* Streaming AI responses
-* Conversation history
-* Structured AI responses
-* Document and knowledge retrieval
-* Semantic search
-* Retrieval-Augmented Generation (RAG)
-* Developer-focused AI tools
-* AI agent workflows
-* MCP integration
-* Authentication and authorization
-* AI application security
-* Evaluation and observability
+### AI Chat
+- AI-powered developer assistant
+- Streaming AI responses using Server-Sent Events (SSE)
+- Persistent conversation history
+- Markdown-formatted AI responses
+- Gemini API integration
+
+### AI and Knowledge Retrieval
+- Structured AI output
+- Zod schema validation
+- Text embeddings
+- Document chunking
+- Semantic search
+- Retrieval-Augmented Generation (RAG)
+- Context-aware AI responses
+
+### AI Tools and Agents
+- LLM tool calling
+- Backend tool execution
+- Multi-tool agent workflows
+- Tool input validation
+- Iteration limits and error handling
+- Model Context Protocol (MCP) server
+- MCP tools, resources, and prompts
+
+### Authentication and Security
+- User registration and login
+- Argon2id password hashing
+- Database-backed session authentication
+- HTTP-only session cookies
+- Authentication and authorization
+- User-specific document and conversation access
+- Zod request validation
+- Redis-based rate limiting
+- SQL injection protection through parameterized queries
+- HTTP security headers
+
+### Production and Reliability
+- AI evaluation
+- AI observability
+- Token usage tracking
+- Estimated AI cost tracking
+- Redis caching
+- Error handling and retry logic
+- Docker-based deployment
+- GitHub Actions CI/CD workflows
+
+---
 
 ## Tech Stack
 
-### Frontend
+| Category | Technologies |
+|---|---|
+| Frontend | Next.js, React, TypeScript, Tailwind CSS |
+| Backend | Next.js Route Handlers, REST APIs |
+| AI | Google Gemini API |
+| AI Engineering | Streaming, Embeddings, RAG, Tool Calling, AI Agents, MCP |
+| Database | PostgreSQL, Supabase, Prisma |
+| Vector Search | pgvector |
+| Caching and Rate Limiting | Redis, Upstash |
+| Validation | Zod |
+| Authentication | Argon2id, database-backed sessions |
+| Containerization | Docker |
+| CI/CD | GitHub Actions |
+| Application Hosting | Render |
+| AI Evaluation | Custom evaluation dataset, automated checks, LLM-as-judge |
 
-* Next.js
-* React
-* TypeScript
-* Tailwind CSS
+---
 
-### Backend
-
-* Next.js Route Handlers
-* REST APIs
-* Gemini API
-
-### Authentication & Security
-
-* Argon2id — password hashing
-* database-backed session authentication
-* HTTP-only cookies
-* Zod request validation
-* Redis rate limiting
-
-### Data & AI
-
-* PostgreSQL
-* Prisma
-* pgvector
-* Redis
-* Zod
-* Embeddings
-* RAG
-* LLM tool calling
-* AI agents
-* Model Context Protocol (MCP) SDK
-
-### Infrastructure
-
-* Docker
-* Azure
 
 ## Architecture
 
-DevMind AI uses a full-stack architecture where Next.js handles the frontend and backend, while external AI services and infrastructure support the application's functionality.
+DevMind AI uses a full-stack architecture where Next.js handles the frontend and backend, while managed cloud services provide database storage, caching, and AI capabilities.
 
-```text
-                    ┌─────────────────────┐
-                    │    React / Next.js  │
-                    │      Frontend       │
-                    └──────────┬──────────┘
-                               │
-                               ▼
-                    ┌─────────────────────┐
-                    │   Next.js Backend   │
-                    │    API Routes       │
-                    └──────────┬──────────┘
-                               │
-              ┌────────────────┼────────────────┐
-              │                │                │
-              ▼                ▼                ▼
-      ┌──────────────┐ ┌──────────────┐ ┌──────────────┐
-      │  Gemini API  │ │ PostgreSQL   │ │    Redis     │
-      │  AI / LLM    │ │ + pgvector   │ │ Rate Limiting│
-      └──────────────┘ └──────────────┘ └──────────────┘
-                    ┌─────────────────────┐
-                    │     MCP Server      │
-                    │ External AI Tools   │
-                    │     & Resources     │
-                    └─────────────────────┘
+```mermaid
+flowchart TB
+    User["User / Browser"]
+
+    subgraph Render["Render - Application Hosting"]
+        Frontend["Next.js Frontend<br/>React + TypeScript"]
+        Backend["Next.js Backend<br/>API Routes + Authentication"]
+        Frontend --> Backend
+    end
+
+    User --> Frontend
+
+    Backend --> Gemini["Google Gemini API<br/>LLM + Embeddings"]
+
+    Backend --> Supabase["Supabase<br/>PostgreSQL + pgvector<br/>Users, Messages, Documents, Vectors"]
+
+    Backend --> Redis["Upstash Redis<br/>Caching + Rate Limiting"]
+
+    MCP["MCP Server<br/>Tools + Resources + Prompts"]
+
+    Backend -.-> MCP
+
+    classDef app fill:#2563eb,color:#fff,stroke:#1d4ed8
+    classDef service fill:#0f766e,color:#fff,stroke:#115e59
+    class Frontend,Backend app
+    class Gemini,Supabase,Redis,MCP service
 ```
 
 ### Key Architecture Components
 
-* **Frontend:** React and Next.js provide the user interface.
+**Frontend and Backend**
+- Next.js and React provide the user interface.
+- Next.js Route Handlers manage API requests.
+- Custom React hooks manage chat and authentication state.
 
-* **Backend:** Next.js Route Handlers manage API requests, authentication, authorization, and AI workflows.
+**AI Integration**
+- Gemini handles AI conversations and structured output.
+- Streaming responses are delivered using Server-Sent Events.
+- Embeddings support semantic document retrieval.
 
-* **AI Integration:** Gemini powers chat, structured output, embeddings, and AI agents.
+**Database**
+- PostgreSQL stores users, sessions, conversations, messages, documents, and document chunks.
+- Prisma manages database access.
+- pgvector supports vector similarity search.
 
-* **Database:** PostgreSQL stores application data, while pgvector supports semantic search and RAG.
+**Caching and Rate Limiting**
+- Upstash Redis provides temporary caching and request rate limiting.
+- Redis reduces repeated work and helps protect sensitive endpoints.
 
-* **Caching and Rate Limiting:** Redis manages temporary rate-limiting counters.
+**MCP**
+- The MCP server exposes application tools, resources, and prompts through the Model Context Protocol.
 
-* **MCP Server:** Exposes DevMind AI tools, resources, and prompts through the Model Context Protocol.
+---
 
-## Security Features
+## AI Request Flow
 
-DevMind AI implements several security measures to protect user accounts, application data, and API endpoints.
+When a user sends a message:
 
-* **Password Hashing:** Argon2id is used to securely hash user passwords.
+1. The browser sends a request to the Next.js backend.
+2. The backend validates the request and checks authentication.
+3. Redis handles rate limiting and applicable cache checks.
+4. The backend retrieves or generates the required AI response using Gemini.
+5. Conversation messages are stored in PostgreSQL.
+6. The response is streamed back to the browser.
 
-* **Session Management:** Database-backed sessions with randomly generated tokens.
+For document-based questions, the RAG workflow additionally retrieves relevant document chunks using semantic search before generating a grounded response.
 
-* **HTTP-only Cookies:** Session tokens are stored in HTTP-only cookies to reduce exposure to client-side JavaScript.
+---
 
-* **Authentication:** Protected API endpoints require an authenticated user.
+## Security
 
-* **Authorization:** Users can only access their own documents and conversations.
+Security is implemented throughout the application.
 
-* **Rate Limiting:** Redis-based rate limiting helps protect sensitive endpoints against excessive requests.
+- Argon2id password hashing.
+- Randomly generated session tokens.
+- SHA-256 hashing of stored session tokens.
+- HTTP-only cookies.
+- Database-backed session validation.
+- User-specific resource authorization.
+- Zod request validation.
+- Parameterized database queries.
+- Redis-based rate limiting.
+- HTTP security headers.
+- Environment variables for sensitive configuration.
 
-* **Input Validation:** Zod validates incoming API request data.
+---
 
-* **SQL Injection Protection:** Prisma parameterized queries help prevent SQL injection.
+## Project Structure
 
-* **Security Headers:** HTTP security headers provide additional browser-side protection.
+```text
+devmind-ai/
+├── app/
+│   ├── api/
+│   │   ├── auth/
+│   │   ├── chat/
+│   │   ├── conversations/
+│   │   ├── documents/
+│   │   └── ...
+│   ├── components/
+│   │   └── chat/
+│   ├── hooks/
+│   ├── lib/
+│   │   ├── ai/
+│   │   ├── auth/
+│   │   ├── chunking/
+│   │   ├── embeddings/
+│   │   ├── evaluation/
+│   │   └── ...
+│   └── ...
+├── mcp/
+│   └── server.mts
+├── prisma/
+│   ├── migrations/
+│   └── schema.prisma
+├── .github/
+│   └── workflows/
+├── Dockerfile
+├── docker-compose.yml
+└── package.json
+```
 
-* **Environment Variables:** API keys and database credentials are stored outside the source code.
-
-## Development Roadmap
-
-### Phase 1 — AI Chat
-
-* [x] Gemini API integration
-* [x] Next.js API route
-* [x] Streaming responses
-
-### Phase 2 — Application Features
-
-* [x] Conversation history
-* [x] Structured AI output
-* [x] Zod validation
-
-### Phase 3 — Knowledge, Embeddings & RAG
-
-* [x] Embeddings
-* [x] Semantic search
-* [x] Document processing
-* [x] PostgreSQL
-* [x] pgvector
-* [x] RAG
-* [x] Source citations
-
-### Phase 4 — AI Tools, Agents & MCP
-
-* [x] Tool calling
-* [x] Developer tools
-* [x] Agent workflows
-* [x] Agent state and memory
-* [x] Agent security and zod
-* [x] MCP
-
-### Phase 5 — Authentication, Security & Production
-
-* [x] Authentication
-* [x] Rate limiting
-* [x] Authorization
-* [x] Security
-* [ ] AI evaluation
-* [x] Observability
-* [ ] Cost optimization
-
-### Phase 6 — Deployment
-
-* [x] Docker-based local development environment
-* [ ] Production Docker configuration
-* [ ] Azure
-* [ ] Production deployment
+---
 
 ## Local Development Setup
 
-DevMind AI uses Docker to run PostgreSQL and Redis locally.
-
 ### Prerequisites
 
-* Node.js
-* npm
-* Docker Desktop
-* Gemini API key
+- Node.js 24
+- npm
+- Docker Desktop
+- Google Gemini API key
 
-### 1. Start PostgreSQL with pgvector
+### 1. Clone the repository
 
-Run the following command:
+```bash
+git clone https://github.com/broto1234/devmind-ai.git
+
+cd devmind-ai
+```
+
+### 2. Start PostgreSQL with pgvector
 
 ```bash
 docker run -d \
@@ -205,7 +240,7 @@ docker run -d \
   pgvector/pgvector:pg18
 ```
 
-### 2. Start Redis
+### 3. Start Redis
 
 ```bash
 docker run -d \
@@ -214,55 +249,43 @@ docker run -d \
   redis:latest
 ```
 
-### 3. Configure Environment Variables
+### 4. Configure environment variables
 
-Create `.env`:
+Create a `.env` file:
 
 ```env
 DATABASE_URL="postgresql://postgres:your_local_password@localhost:5433/devmind_ai?schema=public"
+
 REDIS_URL="redis://localhost:6379"
 ```
 
-Create `.env.local`:
+Create a `.env.local` file:
 
 ```env
-GEMINI_API_KEY=your_api_key_here
+GEMINI_API_KEY=your_gemini_api_key
 ```
 
-### 4. Install Dependencies
+Never commit environment files or expose API keys.
+
+### 5. Install dependencies
 
 ```bash
 npm install
 ```
 
-### 5. Set Up the Database
-
-Generate the Prisma client and apply database migrations:
+### 6. Generate Prisma Client
 
 ```bash
 npx prisma generate
+```
+
+### 7. Apply database migrations
+
+```bash
 npx prisma migrate dev
 ```
 
-### 6. Start the Development Server
-
-```bash
-npm run dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) in your browser.
-
-**Note:** Never commit `.env` or `.env.local` files or expose API keys in source code.
-
-## Getting Started
-
-Install dependencies:
-
-```bash
-npm install
-```
-
-Start the development server:
+### 8. Start the development server
 
 ```bash
 npm run dev
@@ -270,10 +293,131 @@ npm run dev
 
 Open:
 
-```text
 http://localhost:3000
-```
+
+---
+
+## CI/CD and Deployment
+
+GitHub Actions automates the project's quality checks and Docker image publishing.
+
+### Continuous Integration
+
+On pushes and pull requests targeting `main`, the CI workflow runs:
+
+- Dependency installation
+- Prisma Client generation
+- Next.js type generation
+- TypeScript checks
+- ESLint
+- Next.js production build
+
+### Docker Image Publishing
+
+A separate GitHub Actions workflow builds and publishes the application Docker image to GitHub Container Registry (GHCR).
+
+### Production Infrastructure
+
+| Service | Responsibility |
+|---|---|
+| Render | Hosts the Next.js application |
+| Supabase | Managed PostgreSQL database |
+| Upstash | Managed Redis |
+| Google Gemini | AI model and embedding services |
+| GitHub Actions | CI and Docker image publishing |
+| GHCR | Docker image registry |
+
+**Live Application:** https://devmind-ai-latest.onrender.com/
+
+---
+
+## Development Roadmap
+
+### Phase 1 — AI Fundamentals and Chat
+- [x] Gemini API integration
+- [x] Streaming responses
+- [x] Conversation history
+
+### Phase 2 — Structured AI Output
+- [x] Structured responses
+- [x] Zod schema validation
+
+### Phase 3 — Embeddings and RAG
+- [x] Text embeddings
+- [x] Document chunking
+- [x] PostgreSQL and pgvector
+- [x] Semantic search
+- [x] Document ingestion
+- [x] Retrieval-Augmented Generation
+
+### Phase 4 — Tools, Agents and MCP
+- [x] Backend tool calling
+- [x] Multiple tool execution
+- [x] AI agent workflows
+- [x] Agent security
+- [x] MCP server
+- [x] MCP tools, resources and prompts
+
+### Phase 5 — Authentication, Security and Reliability
+- [x] User authentication
+- [x] Session management
+- [x] Authorization
+- [x] Redis rate limiting
+- [x] Request validation
+- [x] Security headers
+- [x] AI evaluation
+- [x] Observability
+- [x] Cost optimization
+- [x] Redis caching
+
+### Phase 6 — CI/CD and Production Deployment
+- [x] Docker configuration
+- [x] GitHub Actions CI
+- [x] Docker image publishing
+- [x] PostgreSQL production setup
+- [x] Redis production setup
+- [x] Production deployment
+
+### Future Improvements
+- [ ] Complete remaining security review
+- [ ] Improve production rate-limit error handling
+- [ ] Automated deployment after Docker image publishing
+- [ ] Azure deployment and infrastructure as code
+- [ ] Expand automated AI evaluation datasets
+
+---
+
+## Learning Objectives
+
+This project was built to develop practical experience in:
+
+- Full-stack application development.
+- AI application engineering.
+- LLM integration and prompt engineering.
+- Streaming and structured AI output.
+- Embeddings and vector search.
+- Retrieval-Augmented Generation.
+- Tool calling and AI agents.
+- Model Context Protocol.
+- Authentication and application security.
+- Database design and authorization.
+- Observability and cost optimization.
+- Docker, CI/CD and production deployment.
+
+---
+
+## Author
+
+**Satyobroto Talukder**
+
+Full-Stack Developer | AI Application Engineering
+
+GitHub: https://github.com/broto1234
+
+---
 
 ## Project Status
 
-DevMind AI is under active development, with new AI capabilities being added incrementally.
+DevMind AI is deployed and available as a live application.
+
+The project demonstrates the development and deployment of a full-stack AI application, from frontend and backend engineering to AI integration, data retrieval, security, observability, and production infrastructure.
