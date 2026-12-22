@@ -1,6 +1,6 @@
 import { prisma } from "@/app/lib/prisma";
 import { getCurrentUser } from "@/app/lib/auth/session";
-import { supabase } from "@/app/lib/supabase";
+import { getSupabase } from "@/app/lib/supabase";
 
 const BUCKET_NAME = "devmind-documents";
 
@@ -54,6 +54,7 @@ export async function GET(
       );
     }
 
+    const supabase = getSupabase();
     // 3. Download the original file from Supabase.
     const { data: file, error } = await supabase.storage
       .from(BUCKET_NAME)

@@ -1,6 +1,6 @@
 import { prisma } from "@/app/lib/prisma";
 import { getCurrentUser } from "@/app/lib/auth/session";
-import { supabase } from "@/app/lib/supabase";
+import { getSupabase } from "@/app/lib/supabase";
 
 const BUCKET_NAME = "devmind-documents";
 
@@ -107,6 +107,8 @@ export async function DELETE(
       );
     }
 
+    const supabase = getSupabase();
+    
     // Delete the original file from Supabase Storage, if one exists.
     if (document.filePath) {
       const { error: storageError } = await supabase.storage

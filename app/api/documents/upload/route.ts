@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { prisma } from "@/app/lib/prisma";
 import { getCurrentUser } from "@/app/lib/auth/session";
-import { supabase } from "@/app/lib/supabase";
+import { getSupabase } from "@/app/lib/supabase";
 import { uploadSchema } from "@/app/lib/documents/uploadSchema";
 import { extractDocumentText } from "@/app/lib/documents/extractDocumentText";
 import { ingestDocument } from "@/app/lib/ingestion/ingestDocument";
@@ -97,6 +97,7 @@ export async function POST(request: Request) {
     });
 
     documentId = document.id;
+    const supabase = getSupabase();
 
     // Upload the original file to private Supabase Storage.
     const { error: uploadError } = await supabase.storage
@@ -156,6 +157,7 @@ export async function POST(request: Request) {
         console.error("Document cleanup error:", cleanupError);
       });
     }
+    const supabase = getSupabase();
 
     if (filePath) {
       const { error: cleanupError } = await supabase.storage
