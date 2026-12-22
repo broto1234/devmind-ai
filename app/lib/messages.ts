@@ -6,19 +6,34 @@ type CreateMessageInput = {
   content: string;
 };
 
+
 export async function createMessage({
   conversationId,
   role,
   content,
 }: CreateMessageInput) {
-  return prisma.message.create({
-    data: {
-      conversationId,
-      role,
-      content,
-    },
+  return prisma.$transaction(async (transaction) => {
+    const message = await transaction.message.create({
+      data: {
+        conversationId,
+        role,
+        content,
+      },
+    });
+
+    await transaction.conversation.update({
+      where: {
+        id: conversationId,
+      },
+      data: {
+        updatedAt: new Date(),
+      },
+    });
+
+    return message;
   });
 }
+
 
 export async function getConversationMessages(conversationId: string) {
   return prisma.message.findMany({

@@ -1,10 +1,14 @@
 
 "use client";
 
+import Link from "next/link";
+
 export type Conversation = {
   geminiInteractionId: string;
   title: string;
   createdAt: string;
+  updatedAt: string;
+  mode: "chat" | "documents";
 };
 
 type ChatSidebarProps = {
@@ -16,6 +20,15 @@ type ChatSidebarProps = {
   onNewChat: () => void;
   onSelectConversation: (conversation: Conversation) => void;
 };
+
+function formatConversationTime(updatedAt: string) {
+  return new Date(updatedAt).toLocaleString([], {
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
 
 export default function ChatSidebar({
   conversations,
@@ -63,6 +76,14 @@ export default function ChatSidebar({
           </button>
         </div>
 
+        <Link
+          href="/documents"
+          onClick={onClose}
+          className="mb-6 block rounded-lg px-4 py-3 font-medium text-gray-700 hover:bg-gray-200"
+        >
+          📁 Documents
+        </Link>
+
         <h2 className="mb-3 text-sm font-semibold text-gray-600">
           Conversation History
         </h2>
@@ -87,6 +108,16 @@ export default function ChatSidebar({
                 <div className="min-w-0">
                   <p className="truncate font-medium">
                     {conversation.title}
+                  </p>
+
+                  <p className="mt-1 text-xs text-gray-500">
+                    {conversation.mode === "documents"
+                      ? "📄 Ask My Documents"
+                      : "💬 Normal Chat"}
+                  </p>
+
+                  <p className="mt-1 text-xs text-gray-400">
+                    {formatConversationTime(conversation.updatedAt)}
                   </p>
                 </div>
               </button>

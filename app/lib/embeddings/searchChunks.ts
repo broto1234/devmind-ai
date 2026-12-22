@@ -9,6 +9,8 @@ export type SearchResult = {
   distance: number;
 };
 
+// const MAX_DISTANCE = 0.5;
+
 export async function searchChunks(query: string, userId: string) {
 
   // 1. Create an embedding for the user's question
@@ -29,7 +31,6 @@ export async function searchChunks(query: string, userId: string) {
     INNER JOIN "Document" AS document
       ON chunk."documentId" = document."id"
     WHERE document."userId" = ${userId}
-      AND chunk."embedding" <=> ${embeddingLiteral}::halfvec(3072) < 0.2
     ORDER BY chunk."embedding" <=> ${embeddingLiteral}::halfvec(3072) ASC
     LIMIT 5
   `;

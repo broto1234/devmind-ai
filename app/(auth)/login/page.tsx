@@ -4,6 +4,7 @@
 import { useState, type ComponentProps } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import DemoAccountInfo from "@/app/components/auth/DemoAccountInfo";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -114,6 +115,8 @@ export default function LoginPage() {
           {loading ? "Signing in..." : "Sign in"}
         </button>
       </form>
+
+      <DemoAccountInfo />
 
       <p className="mt-6 text-center text-sm text-gray-500">
         Don&apos;t have an account?{" "}

@@ -6,12 +6,22 @@ import remarkGfm from "remark-gfm";
 export type Message = {
   role: "user" | "assistant";
   content: string;
+  createdAt?: string;
 };
 
 type ChatMessagesProps = {
   messages: Message[];
   loading: boolean;
 };
+
+function formatMessageTime(createdAt?: string) {
+  if (!createdAt) return null;
+
+  return new Date(createdAt).toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
 
 export default function ChatMessages({
   messages,
@@ -40,7 +50,7 @@ export default function ChatMessages({
             </p>
           </div>
         )}
-        
+
         {messages.map((msg, index) => (
           <div
             key={index}
@@ -50,7 +60,7 @@ export default function ChatMessages({
                 : "mr-auto w-fit max-w-[85%] bg-white shadow-sm"
             }`}
           >
-            <strong>
+            <strong className="text-sm font-semibold">
               {msg.role === "user" ? "You" : "DevMind AI"}
             </strong>
 
@@ -59,7 +69,7 @@ export default function ChatMessages({
                 DevMind AI is thinking...
               </p>
             ) : msg.role === "assistant" ? (
-              <div className="mt-2 min-w-0 max-w-full wrap-break-word">                
+              <div className="mt-2 min-w-0 max-w-full wrap-break-word text-xs sm:text-sm">
                 <ReactMarkdown
                   remarkPlugins={[remarkGfm]}
                   components={{
@@ -121,7 +131,7 @@ export default function ChatMessages({
                 </ReactMarkdown>
               </div>
             ) : (
-              <p className="mt-2 whitespace-pre-wrap">
+              <p className="mt-2 whitespace-pre-wrap text-xs sm:text-sm">
                 {msg.content}
               </p>
             )}

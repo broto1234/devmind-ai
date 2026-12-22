@@ -1,8 +1,9 @@
+
 "use client";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import ChatSidebar, { type Conversation,} from "./components/chat/ChatSidebar";
+import ChatSidebar, { type Conversation } from "./components/chat/ChatSidebar";
 import ChatHeader from "./components/chat/ChatHeader";
 import ChatMessages from "./components/chat/ChatMessages";
 import ChatInput from "./components/chat/ChatInput";
@@ -10,7 +11,6 @@ import { useChat } from "./hooks/useChat";
 import { useAuth } from "./hooks/useAuth";
 
 export default function Home() {
-
   const { user, logout } = useAuth();
 
   const {
@@ -20,6 +20,8 @@ export default function Home() {
     conversationId,
     conversations,
     loading,
+    mode,
+    changeMode,
     sendMessage,
     selectConversation,
     newChat,
@@ -29,7 +31,7 @@ export default function Home() {
   const [showMobileSidebar, setShowMobileSidebar] = useState(false);
 
   const router = useRouter();
-  
+
   async function handleLogout() {
     const success = await logout();
 
@@ -44,7 +46,6 @@ export default function Home() {
     setShowMobileSidebar(false);
   }
 
-  // Handles selecting a conversation from the sidebar.
   function handleSelectConversation(conversation: Conversation) {
     if (loading) return;
 
@@ -63,22 +64,25 @@ export default function Home() {
         onNewChat={handleNewChat}
         onSelectConversation={handleSelectConversation}
       />
-      {/* Main Chat Area */}
+
       <section className="flex min-w-0 flex-1 flex-col">
-        {/* Top Navigation */}
         <ChatHeader
           user={user}
           showUserMenu={showUserMenu}
-          onToggleUserMenu={() => setShowUserMenu((previous) => !previous)}
+          onToggleUserMenu={() =>
+            setShowUserMenu((previous) => !previous)
+          }
           onLogout={handleLogout}
           onOpenSidebar={() => setShowMobileSidebar(true)}
         />
-        {/* Messages */}
+
         <ChatMessages messages={messages} loading={loading} />
-        {/* Message Input */}
+
         <ChatInput
           message={message}
           loading={loading}
+          mode={mode}
+          onModeChange={changeMode}
           onMessageChange={setMessage}
           onSendMessage={() => sendMessage(user)}
         />

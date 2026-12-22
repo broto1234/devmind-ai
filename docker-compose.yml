@@ -1,7 +1,7 @@
 
 services:
   app:
-    build: .
+    image: ghcr.io/broto1234/devmind-ai:latest
     restart: unless-stopped
     container_name: devmind-app-compose
     env_file:

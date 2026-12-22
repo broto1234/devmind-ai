@@ -4,12 +4,16 @@ import { useEffect, useState } from "react";
 export type Message = {
   role: "user" | "assistant";
   content: string;
+  createdAt?: string;
 };
+
 
 export type Conversation = {
   geminiInteractionId: string;
   title: string;
   createdAt: string;
+  updatedAt: string;
+  mode: "chat" | "documents";
 };
 
 type ChatUser = {
@@ -23,6 +27,7 @@ export function useChat(user: ChatUser | null) {
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(false);
+  const [mode, setMode] = useState<"chat" | "documents">("chat");
 
   useEffect(() => {
     if (!user) return;
@@ -59,11 +64,16 @@ export function useChat(user: ChatUser | null) {
     if (!user) {
       setMessages((previous) => [
         ...previous,
-        { role: "user", content: message },
+        {
+          role: "user",
+          content: message,
+          createdAt: new Date().toISOString(),
+        },
         {
           role: "assistant",
           content:
             "Please log in or create an account to start chatting with DevMind AI.",
+          createdAt: new Date().toISOString(),
         },
       ]);
 
@@ -76,6 +86,7 @@ export function useChat(user: ChatUser | null) {
     const userMessage: Message = {
       role: "user",
       content: message,
+      createdAt: new Date().toISOString(),
     };
 
     setMessages((previous) => [...previous, userMessage]);
@@ -83,7 +94,11 @@ export function useChat(user: ChatUser | null) {
 
     setMessages((previous) => [
       ...previous,
-      { role: "assistant", content: "" },
+      {
+        role: "assistant",
+        content: "",
+        createdAt: new Date().toISOString(),
+      },
     ]);
 
     try {
@@ -95,17 +110,23 @@ export function useChat(user: ChatUser | null) {
         body: JSON.stringify({
           message: userMessage.content,
           conversationId,
+          mode,
         }),
       });
 
       if (!response.ok) {
+        const data = await response.json().catch(() => null);
+
         setMessages((previous) => [
           ...previous.slice(0, -1),
           {
             role: "assistant",
-            content: "Sorry, something went wrong. Please try again.",
+            content:
+              data?.error || "Sorry, something went wrong. Please try again.",
+            createdAt: new Date().toISOString(),
           },
         ]);
+
         return;
       }
 
@@ -140,24 +161,36 @@ export function useChat(user: ChatUser | null) {
               );
 
               setConversationId(data.id);
-
+              
               setConversations((previous) => {
-                const exists = previous.some(
-                  (conversation) =>
-                    conversation.geminiInteractionId === data.id,
-                );
+                // Existing conversation: update its ID and latest activity time.
+                if (conversationId) {
+                  return previous.map((conversation) =>
+                    conversation.geminiInteractionId === conversationId
+                      ? {
+                          ...conversation,
+                          geminiInteractionId: data.id,
+                          updatedAt: new Date().toISOString(),
+                        }
+                      : conversation,
+                  );
+                }
 
-                if (exists) return previous;
+                // New conversation: add it to the sidebar.
+                const now = new Date().toISOString();
 
                 return [
                   {
                     geminiInteractionId: data.id,
                     title: userMessage.content.trim().slice(0, 60),
-                    createdAt: new Date().toISOString(),
+                    createdAt: now,
+                    updatedAt: now,
+                    mode,
                   },
                   ...previous,
                 ];
               });
+
             }
           }
 
@@ -174,13 +207,11 @@ export function useChat(user: ChatUser | null) {
               content += text;
 
               setMessages((previous) =>
-                previous.map((msg, index) => {
-                  if (index === previous.length - 1) {
-                    return { ...msg, content };
-                  }
-
-                  return msg;
-                }),
+                previous.map((msg, index) =>
+                  index === previous.length - 1
+                    ? { ...msg, content }
+                    : msg,
+                ),
               );
             }
           }
@@ -194,6 +225,7 @@ export function useChat(user: ChatUser | null) {
         {
           role: "assistant",
           content: "Sorry, something went wrong. Please try again.",
+          createdAt: new Date().toISOString(),
         },
       ]);
     } finally {
@@ -201,9 +233,11 @@ export function useChat(user: ChatUser | null) {
     }
   }
 
-  // Handles fetching messages and updating chat state.
   async function selectConversation(conversation: Conversation) {
+    if (loading) return;
+
     setConversationId(conversation.geminiInteractionId);
+    setMode(conversation.mode);
     setMessages([]);
 
     try {
@@ -230,6 +264,15 @@ export function useChat(user: ChatUser | null) {
     setMessage("");
   }
 
+  function changeMode(newMode: "chat" | "documents") {
+    if (loading || mode === newMode) return;
+
+    setMode(newMode);
+    setConversationId(null);
+    setMessages([]);
+    setMessage("");
+  }
+
   return {
     message,
     setMessage,
@@ -241,6 +284,8 @@ export function useChat(user: ChatUser | null) {
     setConversations,
     loading,
     setLoading,
+    mode,
+    changeMode,
     sendMessage,
     selectConversation,
     newChat,

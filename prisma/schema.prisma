@@ -15,6 +15,10 @@ model Document {
   userId String?
   user   User? @relation(fields: [userId], references: [id])
 
+  filePath String?
+  fileType String?
+  fileSize Int?
+
   chunks DocumentChunk[]
 
   @@index([userId])
@@ -56,18 +60,22 @@ model Session {
   @@index([expiresAt])
 }
 
+
 model Conversation {
-  id                   String   @id @default(cuid())
-  geminiInteractionId  String   @unique
-  userId               String
-  title                String   @default("New conversation")
-  createdAt            DateTime @default(now())
-  messages Message[]
+  id                  String   @id @default(cuid())
+  geminiInteractionId String   @unique
+  userId              String
+  title               String   @default("New conversation")
+  mode                String   @default("chat")
+  createdAt           DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+  messages            Message[]
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
 }
+
 
 model Message {
   id             String   @id @default(cuid())

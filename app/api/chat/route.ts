@@ -1,4 +1,3 @@
-
 import { GoogleGenAI } from "@google/genai";
 import { getCurrentUser } from "@/app/lib/auth/session";
 import { chatSchema } from "@/app/lib/schemas/chatSchema";
@@ -8,6 +7,7 @@ import {
   updateConversation,
 } from "@/app/lib/conversations";
 import { createMessage } from "@/app/lib/messages";
+import { searchChunks } from "@/app/lib/embeddings/searchChunks";
 
 const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
@@ -44,10 +44,15 @@ export async function POST(request: Request) {
       );
     }
 
-    const conversationId = validationResult.data.conversationId;
+    const {
+      message,
+      conversationId,
+      mode,
+    } = validationResult.data;
 
     let databaseConversationId: string | null = null;
 
+    // Check whether this conversation exists and belongs to the user.
     if (conversationId) {
       const conversation = await getConversation(
         conversationId,
@@ -61,7 +66,42 @@ export async function POST(request: Request) {
         );
       }
 
+      // A conversation must stay in the mode in which it was created.
+      if (conversation.mode !== mode) {
+        return Response.json(
+          {
+            error:
+              "You cannot change modes in an existing conversation. Please start a new chat.",
+          },
+          { status: 400 },
+        );
+      }
+
       databaseConversationId = conversation.id;
+    }
+
+    // Retrieve relevant document chunks only in document mode.
+    let documentContext = "";
+
+    if (mode === "documents") {
+      const chunks = await searchChunks(message, user.id);
+
+      if (chunks.length === 0) {
+        return Response.json(
+          {
+            error:
+              "I couldn't find relevant information in your uploaded documents. Try another question or upload a relevant document.",
+          },
+          { status: 404 },
+        );
+      }
+
+      documentContext = chunks
+        .map(
+          (chunk, index) =>
+            `Document excerpt ${index + 1}:\n${chunk.content}`,
+        )
+        .join("\n\n---\n\n");
     }
 
     const currentDate = new Intl.DateTimeFormat("en-GB", {
@@ -69,21 +109,49 @@ export async function POST(request: Request) {
       timeZone: "Europe/Copenhagen",
     }).format(new Date());
 
-    const systemInstruction = `
-      You are DevMind AI, a helpful AI assistant.
+    const systemInstruction =
+      mode === "documents"
+        ? `
+          You are DevMind AI, an assistant that answers questions using
+          the user's uploaded documents.
 
-      Today's date is ${currentDate}.
+          Today's date is ${currentDate}.
 
-      When the user asks about today's date or the current date,
-      use the date provided above.
+          Answer using only the document excerpts provided in the user's
+          message. Do not use outside knowledge to fill gaps.
 
-      Do not guess or invent the current date.
-    `;
+          If the excerpts do not contain enough information, clearly
+          say that the documents do not provide enough information.
+
+          Do not invent facts, sources, or document content.
+        `
+        : `
+          You are DevMind AI, a helpful AI assistant.
+
+          Today's date is ${currentDate}.
+
+          When the user asks about today's date or the current date,
+          use the date provided above.
+
+          Do not guess or invent the current date.
+        `;
+
+    const input =
+      mode === "documents"
+        ? `
+          Document excerpts:
+
+          ${documentContext}
+
+          User question:
+          ${message}
+        `
+        : message;
 
     const stream = await ai.interactions.create({
       model: "gemini-3.6-flash",
       system_instruction: systemInstruction,
-      input: validationResult.data.message,
+      input,
       previous_interaction_id: conversationId ?? undefined,
       stream: true,
     });
@@ -109,7 +177,8 @@ export async function POST(request: Request) {
                 const conversation = await createConversation(
                   user.id,
                   interactionId,
-                  validationResult.data.message,
+                  message,
+                  mode,
                 );
 
                 databaseConversationId = conversation.id;
@@ -122,7 +191,7 @@ export async function POST(request: Request) {
               await createMessage({
                 conversationId: databaseConversationId,
                 role: "user",
-                content: validationResult.data.message,
+                content: message,
               });
 
               controller.enqueue(
@@ -173,8 +242,32 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error("Chat route error:", error);
 
+    const errorMessage =
+      error instanceof Error ? error.message : "";
+
+    const status =
+      typeof error === "object" &&
+      error !== null &&
+      "status" in error &&
+      typeof error.status === "number"
+        ? error.status
+        : 500;
+
+    if (status === 503 || errorMessage.includes("service_unavailable")) {
+      return Response.json(
+        {
+          error:
+            "Our AI service is temporarily experiencing high demand. Please try again in a few minutes.",
+        },
+        { status: 503 },
+      );
+    }
+
     return Response.json(
-      { error: "Gemini request failed" },
+      {
+        error:
+          "Something went wrong while generating your response. Please try again.",
+      },
       { status: 500 },
     );
   }
