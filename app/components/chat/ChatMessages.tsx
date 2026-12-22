@@ -14,15 +14,6 @@ type ChatMessagesProps = {
   loading: boolean;
 };
 
-function formatMessageTime(createdAt?: string) {
-  if (!createdAt) return null;
-
-  return new Date(createdAt).toLocaleTimeString([], {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
 export default function ChatMessages({
   messages,
   loading,

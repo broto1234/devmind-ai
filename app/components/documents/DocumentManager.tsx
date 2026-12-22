@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -56,7 +57,10 @@ export default function DocumentManager() {
   }
 
   useEffect(() => {
-    fetchDocuments();
+    // Intentional: fetch data asynchronously when the component mounts.
+    // State updates happen after the network request completes.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void fetchDocuments();
   }, []);
 
   async function handleUpload(
@@ -298,7 +302,7 @@ export default function DocumentManager() {
           </p>
         ) : documents.length === 0 ? (
           <p className="mt-6 text-gray-500">
-            You haven't added any documents yet. Click Add Document to get started.
+            You haven&apos;t added any documents yet. Click Add Document to get started.
           </p>
         ) : (
           <ul className="mt-6 space-y-3">
@@ -320,7 +324,7 @@ export default function DocumentManager() {
                     {new Date(document.createdAt).toLocaleDateString()}
                   </p>
                 </div>
-                
+
                 <div className="flex shrink-0 gap-2">
                   <button
                     type="button"
@@ -331,15 +335,12 @@ export default function DocumentManager() {
                   </button>
 
                   {document.fileType && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        window.location.href = `/api/documents/${document.id}/download`;
-                      }}
+                    <a
+                      href={`/api/documents/${document.id}/download`}
                       className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
                     >
                       Download
-                    </button>
+                    </a>
                   )}
 
                   <button
