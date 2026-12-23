@@ -1,3 +1,4 @@
+
 name: Publish DevMind AI Docker Image
 
 on:
@@ -32,3 +33,6 @@ jobs:
           tags: |
             ghcr.io/broto1234/devmind-ai:latest
             ghcr.io/broto1234/devmind-ai:${{ github.sha }}
+
+      - name: Trigger Render deployment
+        run: curl --fail --silent --show-error "${{ secrets.RENDER_DEPLOY_HOOK }}"
